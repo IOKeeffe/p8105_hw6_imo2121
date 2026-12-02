@@ -2,10 +2,17 @@
 title: "Hw6"
 author: "Ian O'Keeffe"
 date: "2026-12-02"
-output: html_document
+output: github_document
 ---
 
 ```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 10
+)
 library(tidyverse)
 ```
 
@@ -45,11 +52,11 @@ fit_logistic |>
 
 Odds of solving increase for white victims, female victims, and slightly for younger victims.
 
-We nest all of the cities to compare male vs. female victims.
+We nest all of the cities to compare male vs. female victims. We then plot the results.
 
 ```{r create_nested Cities.}
 
-city_nest =
+city_results_df =
   nest(homicide_df, data = c(uid:disposition, solved)) |> 
   mutate(
     models = map(data, \(df) glm(solved ~ victim_age + victim_sex + victim_race, data = df, family = binomial())),
@@ -65,6 +72,25 @@ city_nest =
   ) |> 
   select(city_state, OR, conf_low, conf_high)
 
+city_results_df |> 
+  mutate(city_state = fct_reorder(city_state, OR)) |> 
+  ggplot(aes(x = OR, y = city_state)) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "red", alpha = 0.7) +
+  geom_point(size = 2) +
+  geom_errorbar(aes(xmin = conf_low, xmax = conf_high), height = 0.3) +
+  labs(
+    title = "Adjusted Odds Ratios for Solving Homicides (Male vs. Female Victims)",
+    subtitle = "Adjusted for victim age and race, with 95% confidence intervals",
+    x = "Adjusted Odds Ratio (Male vs. Female)",
+    y = "City, State"
+  ) +
+  theme_minimal()
+```
+In almost all cities, the adjusted odds ratio male victims are less likely to have their cases solved than female victims. This includes when adjusted for age and race. For many cities, the entire 95% CI falls below 0, showing a statistically significant disparity. Some cities, like Albuquerque and Stockton, have point estimates greater than 1, but these also coincide with much wider confidence intervals, meaning there's not a statistically significant difference. These intervals are likely due to smaller sample sizes.
+
+## Problem 2
+
+```{r}
 
 ```
 
