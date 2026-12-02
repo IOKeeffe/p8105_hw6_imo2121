@@ -139,4 +139,20 @@ bootstrap_results |>
 B1/B2 is noticably left skewed, a long tail extends towards negative values. 
 The r-squared distribution is roughly symemetric around ~0.915. tmin and prcp consistently explain about 91% of the variance in tmax across resamples.
 
+```{r}
+boot_ci = bootstrap_results |> 
+  pitvot_longer(
+    cols = c(r_squared, beta_ratio),
+    names_to = "metric",
+    values_to = "estimate"
+  ) |> 
+  group_by(metric) |> 
+  summarize(
+    ci_lower = quantile(estimate, 0.025),
+    ci_upper = quantile(estimate, 0.975)
+  )
+
+boot_ci |> 
+  knitr::kable(digits = 3)
+```
 
