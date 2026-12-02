@@ -21,6 +21,7 @@ library(p8105.datasets)
 
 ## Problem 1
 
+We load in the city data, and exclude some cities and victim races. 
 ```{r load_data}
 excluded_cities = c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL")
 included_victim_races = c("White", "Black")
@@ -36,9 +37,10 @@ homicide_df = read.csv('./data/homicide-data.csv') |>
     victim_race %in% included_victim_races,
     victim_sex %in% c("Male", "Female")
   )
-
-glimpse(homicide_df)
 ```
+
+We create a logistic regression comparing whether the case was solved to the victim's age, sex, and race.
+
 ```{r Baltimore}
 baltimore_df = homicide_df |> 
   filter(city_state == "Baltimore, MD")
@@ -89,11 +91,14 @@ city_results_df |>
   ) +
   theme_minimal()
 ```
-In almost all cities, the adjusted odds ratio male victims are less likely to have their cases solved than female victims. This includes when adjusted for age and race. For many cities, the entire 95% CI falls below 0, showing a statistically significant disparity. Some cities, like Albuquerque and Stockton, have point estimates greater than 1, but these also coincide with much wider confidence intervals, meaning there's not a statistically significant difference. These intervals are likely due to smaller sample sizes.
+
+In almost all cities, the adjusted odds ratio male victims are less likely to have their cases solved than female victims. This includes when adjusted for age and race. For many cities, the entire 95% CI falls below 1, showing a statistically significant disparity. Some cities, like Albuquerque and Stockton, have point estimates greater than 1, but these also coincide with much wider confidence intervals, meaning there's not a statistically significant difference. These intervals are likely due to smaller sample sizes.
 
 ## Problem 2
 
-```{r load weather data, eval=FALSE}
+We load in the weather data, filter to only Central Park, then create bootstrap models comparing tmax to tmin and precipitation.
+
+```{r load weather data}
 data("weather_df")
 set.seed(222)
 
@@ -119,6 +124,8 @@ bootstrap_results = central_park_df |>
   select(.id, r_squared, beta_ratio)
 ```
 
+We create plots for the rsquared and b1/b2 bootsrap distributions
+
 ```{r create weather plot}
 bootstrap_results |> 
   pivot_longer(
@@ -136,6 +143,7 @@ bootstrap_results |>
   ) +
   theme_minimal()
 ```
+
 B1/B2 is noticably left skewed, a long tail extends towards negative values. 
 The r-squared distribution is roughly symemetric around ~0.915. tmin and prcp consistently explain about 91% of the variance in tmax across resamples.
 
@@ -156,6 +164,9 @@ boot_ci |>
   knitr::kable(digits = 3)
 ```
 
+## Problem 3
+
+We clean the data and turn some variables into factors. We check for missing data (there is none).
 ```{r load baby data}
 birthweight_df = read.csv("./data/birthweight.csv") |> 
   janitor::clean_names() |> 
@@ -183,7 +194,7 @@ birthweight_df = read.csv("./data/birthweight.csv") |>
   )
 
 ```
-## Problem 3
+
 ```{r create and plot baby model, fig.height = 5}
 proposed_model = lm(
   bwt ~ bhead + blength + gaweeks + babysex + ppbmi + wtgain + smoken + mrace,
@@ -207,9 +218,12 @@ birthweight_df |>
     y = "Residuals (grams)"
   ) +
   theme_minimal()
+
+birthweight_df |> 
+  summarize(across(everything(), \(x) sum(is.na(x))))
 ```
 
-This model includes the bhead, blength, gaweeks, and babysex variables, as they are assumed to be associated with the outcome of birth weight. We're looking into ppbmi and wtgain, avoiding collinearity with delwt, ppwt, and mheight. For behavioral and demographic factors, we can look at smoking (assumed to be related to lower birthrates) and maternal race for population level differences.
+This model includes the bhead, blength, gaweeks, and babysex variables, as they are assumed to be associated with the outcome of birth weight. We're looking into ppbmi and wtgain, avoiding collinearity with delwt, ppwt, and mheight. For behavioral and demographic factors, we can look at smoking (assumed to be related to lower birth weights) and maternal race for population level differences.
 
 ```{r create cross validation df}
 cv_df = crossv_mc(birthweight_df, n = 100) |> 
@@ -229,3 +243,53 @@ cv_df = crossv_mc(birthweight_df, n = 100) |>
   )
 ```
 
+```{r plot cross validation}
+cv_df |> 
+  select(starts_with("rmse_")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model",
+    values_to = "rmse",
+    names_prefix = "rmse_"
+  ) |> 
+  mutate(
+    model = fct_recode(
+      model,
+      "Proposed Model" = "proposed",
+      "Main Effects (Length + GA)" = "main_effects",
+      "Three-Way Interaction (Head * Length * Sex)" = "interaction"
+    ),
+    model = fct_reorder(model, rmse)
+  ) |> 
+  ggplot(aes(x = model, y = rmse, fill = model)) +
+  geom_violin(alpha = 0.6) +
+  geom_boxplot(width = 0.15, fill = "white", alpha = 0.8) +
+  labs(
+    title = "Cross-Validated Prediction Error (RMSE) Across Models",
+    subtitle = "100 Monte Carlo cross-validation splits",
+    x = "Model",
+    y = "Root Mean Squared Error (grams)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+```{r}
+cv_df |> 
+  select(starts_with("rmse_")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model",
+    values_to = "rmse",
+    names_prefix = "rmse_"
+  ) |> 
+  group_by(model) |> 
+  summarize(
+    mean_rmse = mean(rmse),
+    sd_rmse = sd(rmse)
+  ) |> 
+  arrange(mean_rmse) |> 
+  knitr::kable(digits = 2)
+```
+
+Our proposed model consistently outperforms the other two. The mean residual square error is 276.04 grams, compared to 289.99 for the three way interaction model, and 335.20 for the main effects model, giving it the most accurate prodictions on average.
