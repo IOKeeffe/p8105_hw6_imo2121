@@ -141,7 +141,7 @@ The r-squared distribution is roughly symemetric around ~0.915. tmin and prcp co
 
 ```{r}
 boot_ci = bootstrap_results |> 
-  pitvot_longer(
+  pivot_longer(
     cols = c(r_squared, beta_ratio),
     names_to = "metric",
     values_to = "estimate"
@@ -154,5 +154,37 @@ boot_ci = bootstrap_results |>
 
 boot_ci |> 
   knitr::kable(digits = 3)
+```
+
+```{r}
+birthweight_df = read.csv("./data/birthweight.csv") |> 
+  janitor::clean_names() |> 
+  mutate(
+    babysex = factor(
+      babysex,
+      levels = c(1,2),
+      labels = c("male", "female")
+    ),
+    frace = factor(
+      frace,
+      levels = c(1,2,3,4,8,9),
+      labels = c("White", "Black", "Asian", "Puerto Rican", "Other", "Unknown")
+    ),
+    malform = factor(
+      malform,
+      levels = c(0,1),
+      labels = c("absent", "present")
+    ),
+    mrace = factor(
+      mrace,
+      levels = c(1,2,3,4,8),
+      labels = c("White", "Black", "Asian", "Puerto Rican", "Other")
+    )
+  )
+
+```
+
+```{r}
+
 ```
 
