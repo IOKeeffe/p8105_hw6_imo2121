@@ -19,11 +19,12 @@ homicide_df = read.csv('./data/homicide-data.csv') |>
   mutate(
     city_state = str_c(city, state, sep = ", "),
     solved = as.integer(disposition == "Closed by arrest"),
-    victim_age = as.numeric(victim_age)
+    victim_age = as.numeric(victim_age),
   ) |> 
   filter(
     !city_state %in% excluded_cities,
-    victim_race %in% included_victim_races
+    victim_race %in% included_victim_races,
+    victim_sex %in% c("Male", "Female")
   )
 
 glimpse(homicide_df)
@@ -44,7 +45,26 @@ fit_logistic |>
 
 Odds of solving increase for white victims, female victims, and slightly for younger victims.
 
-```{r}
+We nest all of the cities to compare male vs. female victims.
+
+```{r create_nested Cities.}
+
+city_nest =
+  nest(homicide_df, data = c(uid:disposition, solved)) |> 
+  mutate(
+    models = map(data, \(df) glm(solved ~ victim_age + victim_sex + victim_race, data = df, family = binomial())),
+    results = map(models, \(mod) broom::tidy(mod, conf.int = TRUE))
+  ) |> 
+  select(city_state, results) |> 
+  unnest(results) |> 
+  filter(term == "victim_sexMale") |> 
+  mutate(
+    OR = exp(estimate),
+    conf_low = exp(conf.low),
+    conf_high = exp(conf.high)
+  ) |> 
+  select(city_state, OR, conf_low, conf_high)
+
 
 ```
 
