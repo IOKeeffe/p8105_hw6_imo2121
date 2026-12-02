@@ -13,7 +13,10 @@ knitr::opts_chunk$set(
   fig.width = 8,
   fig.height = 10
 )
+
 library(tidyverse)
+library(modelr)
+library(p8105.datasets)
 ```
 
 ## Problem 1
@@ -90,7 +93,29 @@ In almost all cities, the adjusted odds ratio male victims are less likely to ha
 
 ## Problem 2
 
-```{r}
+```{r problem2}
+data("weather_df")
+set.seed(222)
 
+central_park_df = weather_df |> 
+  filter(name == "CentralPark_NY") |> 
+  select(tmax, tmin, prcp)
+
+bootstrap_results = central_park_df |> 
+  modelr::bootstrap(n = 5000) |> 
+  mutate(
+    models = map(strap, \(df) lm(tmax ~ tmin + prcp, data = df)),
+    glance_res = map(models, broom::glance),
+    tidy_res = map(models, broom::tidy)
+  ) |> 
+  mutate(
+    r_squared = map_dbl(glance_res, \(glance) pull(glance, r.squared)),
+    beta_ratio = map_dbl(tidy_res, \(tidy) {
+      b1 = tidy |> filter(term == "tmin") |> pull(estimate)
+      b2 = tidy |> filter(term == "prcp") |> pull(estimate)
+      b1 / b2
+    })
+  ) |> 
+  select(.id, r_squared, beta_ratio)
 ```
 
