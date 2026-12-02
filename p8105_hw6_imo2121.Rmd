@@ -1,0 +1,28 @@
+---
+title: "Hw6"
+author: "Ian O'Keeffe"
+date: "2026-12-02"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+```
+
+## Problem 1
+
+```{r}
+excluded_cities = c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL")
+
+homicide_df = read.csv('./data/homicide-data.csv') |> 
+  mutate(
+    city_state = str_c(city, state, sep = ", "),
+    solved = as.integer(str_starts(tolower(disposition), "closed"))
+  ) |> 
+  filter(
+    !city_state %in% excluded_cities
+  )
+
+glimpse(homicide_df)
+```
+
