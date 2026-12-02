@@ -93,7 +93,7 @@ In almost all cities, the adjusted odds ratio male victims are less likely to ha
 
 ## Problem 2
 
-```{r problem2, eval=FALSE}
+```{r load weather data, eval=FALSE}
 data("weather_df")
 set.seed(222)
 
@@ -119,7 +119,7 @@ bootstrap_results = central_park_df |>
   select(.id, r_squared, beta_ratio)
 ```
 
-```{r}
+```{r create weather plot}
 bootstrap_results |> 
   pivot_longer(
     cols = c(r_squared, beta_ratio),
@@ -139,7 +139,7 @@ bootstrap_results |>
 B1/B2 is noticably left skewed, a long tail extends towards negative values. 
 The r-squared distribution is roughly symemetric around ~0.915. tmin and prcp consistently explain about 91% of the variance in tmax across resamples.
 
-```{r}
+```{r find weather ci}
 boot_ci = bootstrap_results |> 
   pivot_longer(
     cols = c(r_squared, beta_ratio),
@@ -156,7 +156,7 @@ boot_ci |>
   knitr::kable(digits = 3)
 ```
 
-```{r}
+```{r load baby data}
 birthweight_df = read.csv("./data/birthweight.csv") |> 
   janitor::clean_names() |> 
   mutate(
@@ -183,6 +183,33 @@ birthweight_df = read.csv("./data/birthweight.csv") |>
   )
 
 ```
+## Problem 3
+```{r create and plot baby model, fig.height = 5}
+proposed_model = lm(
+  bwt ~ bhead + blength + gaweeks + babysex + ppbmi + wtgain + smoken + mrace,
+  data = birthweight_df
+)
+
+proposed_model |> 
+  broom::tidy() |> 
+  knitr::kable(digits = 3)
+
+birthweight_df |> 
+  add_predictions(proposed_model) |> 
+  add_residuals(proposed_model) |> 
+  ggplot(aes(x = pred, y = resid)) +
+  geom_point(alpha = 0.25, color = "blue") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  geom_smooth(se = FALSE, color = "black", linewidth = 0.8) +
+  labs(
+    title = "Residuals vs. Fitted Values for Proposed Birthweight Model",
+    x = "Fitted Birthweight (grams)",
+    y = "Residuals (grams)"
+  ) +
+  theme_minimal()
+```
+
+This model includes the bhead, blength, gaweeks, and babysex variables, as they are assumed to be associated with the outcome of birth weight. We're looking into ppbmi and wtgain, avoiding collinearity with delwt, ppwt, and mheight. For behavioral and demographic factors, we can look at smoking (assumed to be related to lower birthrates) and maternal race for population level differences.
 
 ```{r}
 
