@@ -211,7 +211,21 @@ birthweight_df |>
 
 This model includes the bhead, blength, gaweeks, and babysex variables, as they are assumed to be associated with the outcome of birth weight. We're looking into ppbmi and wtgain, avoiding collinearity with delwt, ppwt, and mheight. For behavioral and demographic factors, we can look at smoking (assumed to be related to lower birthrates) and maternal race for population level differences.
 
-```{r}
-
+```{r create cross validation df}
+cv_df = crossv_mc(birthweight_df, n = 100) |> 
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble)
+  ) |> 
+  mutate(
+    proposed_mod = map(train, \(df) lm(bwt ~ bhead + blength + gaweeks + babysex + ppbmi + wtgain + smoken + mrace, data = df)),
+    main_effects_mod = map(train, \(df) lm(bwt ~ blength + gaweeks, data = df)),
+    interaction_mod = map(train, \(df) lm(bwt ~ bhead * blength * babysex, data = df))
+  ) |> 
+  mutate(
+    rmse_proposed = map2_dbl(proposed_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_main_effects = map2_dbl(main_effects_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_interaction = map2_dbl(interaction_mod, test, \(mod, df) rmse(model = mod, data = df))
+  )
 ```
 
