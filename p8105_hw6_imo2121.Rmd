@@ -93,7 +93,7 @@ In almost all cities, the adjusted odds ratio male victims are less likely to ha
 
 ## Problem 2
 
-```{r problem2}
+```{r problem2, eval=FALSE}
 data("weather_df")
 set.seed(222)
 
@@ -118,4 +118,25 @@ bootstrap_results = central_park_df |>
   ) |> 
   select(.id, r_squared, beta_ratio)
 ```
+
+```{r}
+bootstrap_results |> 
+  pivot_longer(
+    cols = c(r_squared, beta_ratio),
+    names_to = "metric",
+    values_to = "estimate"
+  ) |> 
+  ggplot(aes(x = estimate)) +
+  geom_density(fill = "blue", alpha = 0.5) +
+  facet_wrap(~metric, scales = "free") +
+  labs(
+    title = "Bootstrap Distributions of R-squared and Beta1 / Beta2 (5,000 Samples)",
+    x = "Estimate",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
+B1/B2 is noticably left skewed, a long tail extends towards negative values. 
+The r-squared distribution is roughly symemetric around ~0.915. tmin and prcp consistently explain about 91% of the variance in tmax across resamples.
+
 
